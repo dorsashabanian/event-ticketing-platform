@@ -41,10 +41,36 @@ this is the concrete implementation of the compensation path in the Booking
 Flow sequence diagram (steps 15a-18a) and closes out Risk **R3** from the
 Risk Analysis document.
 
-## Running everything together locally
+## Running everything with Docker
 
-Each service is independent; run them in separate terminals (or write a
-`docker-compose.yml` — left as a next step, see below):
+Docker Compose builds all eight services as production images and starts
+Redis with persistent storage:
+
+```bash
+cp .env.example .env
+# Set strong JWT_SECRET and TICKET_HMAC_SECRET values in .env.
+docker compose up --build
+```
+
+The API gateway is available at `http://localhost:8080`. The individual
+services are also published on ports `3000` through `3006` for local
+development and debugging. Host ports and runtime settings can be changed in
+`.env`; see `.env.example` for the supported values.
+
+Stop the stack with `docker compose down`. To also delete the Redis volume,
+run `docker compose down --volumes`.
+
+To build or run one service independently, pass its directory as the build
+argument:
+
+```bash
+docker build --build-arg SERVICE_PATH=catalog-service -t catalog-service .
+docker run --rm -p 3002:3002 catalog-service
+```
+
+## Running everything without Docker
+
+Each service is independent; run them in separate terminals:
 
 ```bash
 # terminal 1
@@ -88,9 +114,8 @@ cd <any-service> && npm install && npm test
 - **Kafka/RabbitMQ broker** — `billing-service` calls `notification-service`
   over plain HTTP for simplicity; production should publish to a topic per
   the Notification Flow sequence diagram instead.
-- **docker-compose.yml** / Kubernetes manifests / Terraform — covered by
-  Section 5 (bonus) of the project brief; a natural next deliverable once the
-  services themselves are reviewed.
+- **Kubernetes manifests / Terraform** — these remain natural next
+  deliverables for production deployment.
 - **Service-to-service auth propagation** — `api-gateway` verifies the JWT
   once at the edge and injects `x-user-id`/`x-user-role` headers, but the
   downstream services don't yet re-verify those headers came from a trusted

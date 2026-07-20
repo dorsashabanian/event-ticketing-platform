@@ -1,0 +1,150 @@
+x-service: &service
+  restart: unless-stopped
+  init: true
+  environment:
+    NODE_ENV: production
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  identity-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: identity-service
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+    ports:
+      - "${IDENTITY_PORT:-3000}:3000"
+
+  reservation-engine:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: reservation-engine
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "${RESERVATION_PORT:-3001}:3001"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  catalog-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: catalog-service
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+    ports:
+      - "${CATALOG_PORT:-3002}:3002"
+
+  billing-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: billing-service
+    environment:
+      NODE_ENV: production
+      PORT: 3003
+      RESERVATION_SERVICE_URL: http://reservation-engine:3001
+      TICKET_SERVICE_URL: http://ticket-service:3004
+      NOTIFICATION_SERVICE_URL: http://notification-service:3005
+    ports:
+      - "${BILLING_PORT:-3003}:3003"
+    depends_on:
+      - reservation-engine
+      - ticket-service
+      - notification-service
+
+  ticket-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: ticket-service
+    environment:
+      NODE_ENV: production
+      PORT: 3004
+      TICKET_HMAC_SECRET: ${TICKET_HMAC_SECRET:-dev-ticket-secret-change-me}
+    ports:
+      - "${TICKET_PORT:-3004}:3004"
+
+  notification-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: notification-service
+    environment:
+      NODE_ENV: production
+      PORT: 3005
+    ports:
+      - "${NOTIFICATION_PORT:-3005}:3005"
+
+  waiting-room-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: waiting-room-service
+    environment:
+      NODE_ENV: production
+      PORT: 3006
+      ROOM_CAPACITY: ${ROOM_CAPACITY:-500}
+      SESSION_TTL_MS: ${SESSION_TTL_MS:-300000}
+    ports:
+      - "${WAITING_ROOM_PORT:-3006}:3006"
+
+  api-gateway:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE_PATH: api-gateway
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      RATE_LIMIT_CAPACITY: ${RATE_LIMIT_CAPACITY:-20}
+      RATE_LIMIT_REFILL_PER_SEC: ${RATE_LIMIT_REFILL_PER_SEC:-10}
+      IDENTITY_SERVICE_URL: http://identity-service:3000
+      RESERVATION_SERVICE_URL: http://reservation-engine:3001
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+      BILLING_SERVICE_URL: http://billing-service:3003
+      TICKET_SERVICE_URL: http://ticket-service:3004
+      NOTIFICATION_SERVICE_URL: http://notification-service:3005
+      WAITING_ROOM_SERVICE_URL: http://waiting-room-service:3006
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - identity-service
+      - reservation-engine
+      - catalog-service
+      - billing-service
+      - ticket-service
+      - notification-service
+      - waiting-room-service
+
+volumes:
+  redis-data:
