@@ -63,7 +63,13 @@ export class WaitingRoomService {
     }
   }
 
- 
+  enqueue(eventId: string, userId: string): { queueId: string } {
+    const queueId = uuid();
+    this.getQueue(eventId).push({ queueId, userId, joinedAt: Date.now() });
+    this.reconcile(eventId);
+    return { queueId };
+  }
+
   // Polled by the client
   getStatus(eventId: string, queueId: string): QueueStatusResponse {
     this.reconcile(eventId);
@@ -101,4 +107,3 @@ export class WaitingRoomService {
     };
   }
 }
-git init
