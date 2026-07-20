@@ -1,0 +1,18 @@
+{
+  "name": "event-ticketing-platform",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "install:all": "bash scripts/run-services.sh install",
+    "build": "bash scripts/run-services.sh build",
+    "lint": "bash scripts/run-services.sh lint",
+    "test": "bash scripts/run-services.sh test",
+    "coverage": "bash scripts/run-services.sh coverage",
+    "validate": "bash scripts/validate.sh",
+    "contract:check": "bash scripts/check-contracts.sh",
+    "compose:verify": "bash scripts/compose-verify.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

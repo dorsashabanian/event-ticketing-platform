@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://event-platform.local/schemas/event-envelope.json",
+  "title": "Domain Event Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "version", "occurredAt", "correlationId", "producer", "data"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "type": {
+      "type": "string",
+      "enum": [
+        "reservation.confirmed",
+        "reservation.cancelled",
+        "payment.succeeded",
+        "payment.failed",
+        "ticket.issued",
+        "event.changed"
+      ]
+    },
+    "version": { "type": "integer", "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "correlationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "causationId": { "type": "string", "format": "uuid" },
+    "producer": { "type": "string", "minLength": 1 },
+    "data": { "type": "object" }
+  }
+}

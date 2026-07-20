@@ -38,6 +38,15 @@ describe("Identity Service", () => {
     expect(res.status).toBe(403);
   });
 
+  it("does not allow public registration to assign a privileged role", async () => {
+    const registration = await request(app)
+      .post("/auth/register")
+      .send({ email: "role-escalation@x.com", password: "pw123456", role: "ADMIN" });
+
+    expect(registration.status).toBe(201);
+    expect(registration.body.role).toBe("BUYER");
+  });
+
   it("rejects requests with no token", async () => {
     const res = await request(app).get("/auth/me");
     expect(res.status).toBe(401);

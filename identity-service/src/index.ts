@@ -11,12 +11,13 @@ export function buildApp(jwtSecret: string) {
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
   app.post("/auth/register", async (req, res) => {
-    const { email, password, role } = req.body ?? {};
+    const { email, password } = req.body ?? {};
     if (!email || !password) {
       return res.status(400).json({ error: "email and password are required" });
     }
     try {
-      const user = await authService.register(email, password, role);
+      // Public registration must never grant a caller-selected privileged role.
+      const user = await authService.register(email, password, "BUYER");
       return res.status(201).json({ id: user.id, email: user.email, role: user.role });
     } catch (err) {
       if (err instanceof EmailAlreadyRegisteredError) {

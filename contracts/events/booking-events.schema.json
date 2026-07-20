@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://event-platform.local/schemas/booking-events.json",
+  "title": "Booking Domain Event Payloads",
+  "oneOf": [
+    { "$ref": "#/$defs/reservation" },
+    { "$ref": "#/$defs/payment" },
+    { "$ref": "#/$defs/ticket" },
+    { "$ref": "#/$defs/eventChanged" }
+  ],
+  "$defs": {
+    "reservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reservationId", "userId", "eventId", "seatIds"],
+      "properties": {
+        "reservationId": { "type": "string", "format": "uuid" },
+        "userId": { "type": "string", "format": "uuid" },
+        "eventId": { "type": "string", "format": "uuid" },
+        "seatIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "format": "uuid" } },
+        "reason": { "type": "string" }
+      }
+    },
+    "payment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paymentId", "reservationId", "amountMinor", "currency"],
+      "properties": {
+        "paymentId": { "type": "string", "format": "uuid" },
+        "reservationId": { "type": "string", "format": "uuid" },
+        "amountMinor": { "type": "integer", "minimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "providerReference": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
+    "ticket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ticketId", "reservationId", "userId"],
+      "properties": {
+        "ticketId": { "type": "string", "format": "uuid" },
+        "reservationId": { "type": "string", "format": "uuid" },
+        "userId": { "type": "string", "format": "uuid" }
+      }
+    },
+    "eventChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eventId", "changeType"],
+      "properties": {
+        "eventId": { "type": "string", "format": "uuid" },
+        "changeType": { "type": "string", "enum": ["CREATED", "UPDATED", "PUBLISHED", "CANCELLED"] }
+      }
+    }
+  }
+}
