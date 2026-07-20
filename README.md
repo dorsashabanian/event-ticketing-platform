@@ -22,6 +22,22 @@ folder with its own `package.json` — a "polyrepo inside a monorepo" layout
 so grading/review is a single `git clone` away, while still keeping the
 services independently runnable and deployable.
 
+## Repository-wide validation
+
+With Node.js 20+ and Docker installed, install and validate every service from
+the repository root:
+
+```bash
+npm run install:all
+npm run validate
+```
+
+Useful focused commands are `npm run build`, `npm run lint`, `npm run test`,
+`npm run coverage`, `npm run contract:check`, and `npm run compose:verify`.
+The public OpenAPI 3.1 contract is in `contracts/openapi.yaml`; versioned domain
+event schemas are in `contracts/events/`. API and event rules are documented in
+`docs/API_CONVENTIONS.md`.
+
 ## Request flow (maps to the Sequence Diagrams)
 
 ```

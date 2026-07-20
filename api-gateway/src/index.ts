@@ -1,4 +1,5 @@
 import express from "express";
+import { randomUUID } from "crypto";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import { authGuard, rateLimit } from "./middleware";
 import { RateLimiter } from "./RateLimiter";
@@ -6,6 +7,14 @@ import { ServiceRoute, defaultRoutes } from "./routes";
 
 export function buildApp(jwtSecret: string, routes: ServiceRoute[], limiter: RateLimiter) {
   const app = express();
+
+  app.use((req, res, next) => {
+    const supplied = req.header("x-correlation-id");
+    const correlationId = supplied && supplied.length <= 128 ? supplied : randomUUID();
+    req.headers["x-correlation-id"] = correlationId;
+    res.setHeader("x-correlation-id", correlationId);
+    next();
+  });
 
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
@@ -19,6 +28,7 @@ export function buildApp(jwtSecret: string, routes: ServiceRoute[], limiter: Rat
       createProxyMiddleware({
         target: route.target,
         changeOrigin: true,
+        xfwd: true,
         pathRewrite: route.stripPrefix ? { [`^${route.pathPrefix}`]: "" } : undefined,
       })
     );

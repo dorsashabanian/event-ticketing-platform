@@ -7,7 +7,12 @@ export interface GatewayRequest extends Request {
 }
 
 //Public route prefixes that never require a valid JWT 
-const PUBLIC_PATH_PREFIXES = ["/health", "/auth/register", "/auth/login", "/catalog/events"];
+const PUBLIC_PATH_PREFIXES = [
+  "/health",
+  "/identity/auth/register",
+  "/identity/auth/login",
+  "/catalog/events",
+];
 
 function isPublicPath(path: string): boolean {
   return PUBLIC_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix));

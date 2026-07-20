@@ -22,6 +22,7 @@ describe("API Gateway", () => {
     */
     const target = express();
     target.get("/events", (_req, res) => res.json({ results: ["event-a"] }));
+    target.post("/auth/register", express.json(), (req, res) => res.status(201).json(req.body));
     target.get("/whoami", (req, res) => res.json({ userId: req.headers["x-user-id"] ?? null }));
     target.get("/", (req, res) => res.json({ userId: req.headers["x-user-id"] ?? null }));
     await new Promise<void>((resolve) => {
@@ -50,6 +51,24 @@ describe("API Gateway", () => {
     const res = await request(app).get("/catalog/events");
     expect(res.status).toBe(200);
     expect(res.body.results).toEqual(["event-a"]);
+  });
+
+  it("allows public registration through the identity prefix", async () => {
+    const app = buildTestApp([
+      { pathPrefix: "/identity", target: `http://localhost:${fakeServicePort}`, stripPrefix: true },
+    ]);
+    const res = await request(app)
+      .post("/identity/auth/register")
+      .send({ email: "buyer@example.com", password: "strong-password" });
+    expect(res.status).toBe(201);
+    expect(res.body.email).toBe("buyer@example.com");
+  });
+
+  it("returns and forwards a correlation id", async () => {
+    const app = buildTestApp();
+    const res = await request(app).get("/catalog/events").set("x-correlation-id", "request-123");
+    expect(res.status).toBe(200);
+    expect(res.headers["x-correlation-id"]).toBe("request-123");
   });
 
   it("rejects protected routes with no Authorization header", async () => {
