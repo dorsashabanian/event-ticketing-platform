@@ -5,6 +5,23 @@ x-service: &service
     NODE_ENV: production
 
 services:
+  frontend:
+    <<: *service
+    build:
+      context: ./frontend
+      args:
+        VITE_APP_VERSION: ${APP_VERSION:-dev}
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      api-gateway:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped

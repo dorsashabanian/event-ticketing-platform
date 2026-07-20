@@ -3,9 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "scripts": {
-    "install:all": "bash scripts/run-services.sh install",
-    "build": "bash scripts/run-services.sh build",
-    "lint": "bash scripts/run-services.sh lint",
+    "install:all": "bash scripts/run-services.sh install && npm --prefix frontend ci",
+    "build": "bash scripts/run-services.sh build && npm --prefix frontend run build",
+    "lint": "bash scripts/run-services.sh lint && npm --prefix frontend run typecheck",
     "test": "bash scripts/run-services.sh test",
     "coverage": "bash scripts/run-services.sh coverage",
     "validate": "bash scripts/validate.sh",

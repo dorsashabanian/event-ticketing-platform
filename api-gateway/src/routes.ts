@@ -11,7 +11,7 @@ per bounded context in the Component Diagram.
 export function defaultRoutes(env: NodeJS.ProcessEnv = process.env): ServiceRoute[] {
   return [
     { pathPrefix: "/identity", target: env.IDENTITY_SERVICE_URL ?? "http://localhost:3000", stripPrefix: true },
-    { pathPrefix: "/reservations", target: env.RESERVATION_SERVICE_URL ?? "http://localhost:3001", stripPrefix: false },
+    { pathPrefix: "/reservations", target: env.RESERVATION_SERVICE_URL ?? "http://localhost:3001", stripPrefix: true },
     { pathPrefix: "/catalog", target: env.CATALOG_SERVICE_URL ?? "http://localhost:3002", stripPrefix: true },
     { pathPrefix: "/billing", target: env.BILLING_SERVICE_URL ?? "http://localhost:3003", stripPrefix: true },
     { pathPrefix: "/tickets", target: env.TICKET_SERVICE_URL ?? "http://localhost:3004", stripPrefix: false },

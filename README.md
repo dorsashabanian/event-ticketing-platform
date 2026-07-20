@@ -68,7 +68,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API gateway is available at `http://localhost:8080`. The individual
+The React application is available at `http://localhost:5173`, and it proxies
+browser API calls to the gateway over the private Compose network. The API
+gateway is available directly at `http://localhost:8080`. The individual
 services are also published on ports `3000` through `3006` for local
 development and debugging. Host ports and runtime settings can be changed in
 `.env`; see `.env.example` for the supported values.

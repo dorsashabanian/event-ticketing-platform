@@ -145,12 +145,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Event"
         "404": { $ref: "#/components/responses/NotFound" }
-  /reservations:
+  /reservations/events/{eventId}/reservations:
     post:
       summary: Create a temporary seat reservation
       tags: [Reservations]
       operationId: createReservation
       parameters:
+        - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
@@ -166,7 +167,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Reservation"
         "409": { $ref: "#/components/responses/Conflict" }
-  /reservations/{reservationId}:
+  /reservations/reservations/{reservationId}:
     get:
       summary: Get reservation state
       tags: [Reservations]
@@ -181,7 +182,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Reservation"
         "404": { $ref: "#/components/responses/NotFound" }
-  /reservations/{reservationId}/cancel:
+  /reservations/reservations/{reservationId}/cancel:
     post:
       summary: Cancel a reservation
       tags: [Reservations]
