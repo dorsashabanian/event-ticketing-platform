@@ -28,7 +28,7 @@ for service in "${services[@]}"; do
       npm --prefix "$service" run build
       ;;
     lint)
-      npm --prefix "$service" exec -- tsc -p tsconfig.json --noEmit
+      npm --prefix "$service" run lint
       ;;
     test)
       npm --prefix "$service" test -- --runInBand
