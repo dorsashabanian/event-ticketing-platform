@@ -7,7 +7,7 @@ export interface ServiceRoute {
 /*
 Maps public-facing gateway paths to internal service base URLs, one entry
 per bounded context in the Component Diagram. 
- */
+*/
 export function defaultRoutes(env: NodeJS.ProcessEnv = process.env): ServiceRoute[] {
   return [
     { pathPrefix: "/identity", target: env.IDENTITY_SERVICE_URL ?? "http://localhost:3000", stripPrefix: true },

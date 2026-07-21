@@ -18,7 +18,7 @@ export function buildApp(jwtSecret: string, routes: ServiceRoute[], limiter: Rat
 
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
-  //Auth termination and rate limiting happen once, at the edge, before any proxying.
+  //Auth termination and rate limiting happen once, at the edge, before any proxying
   app.use(authGuard(jwtSecret));
   app.use(rateLimit(limiter));
 

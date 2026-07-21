@@ -17,7 +17,8 @@ describe("API Gateway", () => {
   let fakeServicePort: number;
 
   beforeAll(async () => {
-    /* A minimal stand-in for a downstream service 
+    /* 
+    A minimal stand-in for a downstream service 
     so we can test real proxying without spinning up the full stack.
     */
     const target = express();
@@ -51,6 +52,15 @@ describe("API Gateway", () => {
     const res = await request(app).get("/catalog/events");
     expect(res.status).toBe(200);
     expect(res.body.results).toEqual(["event-a"]);
+  });
+
+  it("still requires auth for POST under a prefix that is public for GET (regression)", async () => {
+    // /catalog/events is public for browsing (GET) but creating an event (POST)
+    // must stay behind auth+role checks — a path-only allowlist would wrongly
+    // let this through.
+    const app = buildTestApp();
+    const res = await request(app).post("/catalog/events").send({ title: "Sneaky Event" });
+    expect(res.status).toBe(401);
   });
 
   it("allows public registration through the identity prefix", async () => {

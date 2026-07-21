@@ -38,7 +38,7 @@ export function reservationRoutes(reservationService: ReservationService): Route
     }
   });
 
-  // Called by the Billing Saga after a successful payment charge.
+  // Called by the Billing Saga after a successful payment charge
   router.post("/reservations/:id/confirm", async (req: Request, res: Response) => {
     try {
       const reservation = await reservationService.confirmReservation(req.params.id);

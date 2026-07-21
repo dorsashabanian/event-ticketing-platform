@@ -34,6 +34,19 @@ services:
       timeout: 3s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    ports:
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672" # management UI, useful for verifying the retry/DLQ topology by hand
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   identity-service:
     <<: *service
     build:
@@ -86,13 +99,16 @@ services:
       PORT: 3003
       RESERVATION_SERVICE_URL: http://reservation-engine:3001
       TICKET_SERVICE_URL: http://ticket-service:3004
-      NOTIFICATION_SERVICE_URL: http://notification-service:3005
+      RABBITMQ_URL: amqp://rabbitmq:5672
     ports:
       - "${BILLING_PORT:-3003}:3003"
     depends_on:
-      - reservation-engine
-      - ticket-service
-      - notification-service
+      reservation-engine:
+        condition: service_started
+      ticket-service:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   ticket-service:
     <<: *service
@@ -116,8 +132,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3005
+      RABBITMQ_URL: amqp://rabbitmq:5672
     ports:
       - "${NOTIFICATION_PORT:-3005}:3005"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   waiting-room-service:
     <<: *service
@@ -165,3 +185,4 @@ services:
 
 volumes:
   redis-data:
+  rabbitmq-data:
