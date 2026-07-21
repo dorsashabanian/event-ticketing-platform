@@ -5,17 +5,23 @@ import { RateLimiter } from "./RateLimiter";
 export interface GatewayRequest extends Request {
   user?: { id: string; email: string; role: string };
 }
-
-//Public route prefixes that never require a valid JWT 
-const PUBLIC_PATH_PREFIXES = [
-  "/health",
-  "/identity/auth/register",
-  "/identity/auth/login",
-  "/catalog/events",
+/*
+Public (method, path-prefix) pairs that never require a valid JWT
+this must be method-aware — "/catalog/events" is public for reads but writes 
+must stay protected so only authenticated ADMIN/ORGANIZER callers can create events or venues
+*/
+const PUBLIC_ROUTES: { method: string; prefix: string }[] = [
+  { method: "GET", prefix: "/health" },
+  { method: "POST", prefix: "/identity/auth/register" },
+  { method: "POST", prefix: "/identity/auth/login" },
+  { method: "GET", prefix: "/catalog/events" },
+  { method: "GET", prefix: "/catalog/venues" },
 ];
 
-function isPublicPath(path: string): boolean {
-  return PUBLIC_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix));
+function isPublicPath(method: string, path: string): boolean {
+  return PUBLIC_ROUTES.some(
+    (route) => route.method === method && (path === route.prefix || path.startsWith(route.prefix))
+  );
 }
 
 /* 
@@ -26,7 +32,7 @@ each need their own JWT verification. Downstream services trust the
 
 export function authGuard(jwtSecret: string) {
   return (req: GatewayRequest, res: Response, next: NextFunction) => {
-    if (isPublicPath(req.path)) return next();
+    if (isPublicPath(req.method, req.path)) return next();
 
     const header = req.headers.authorization;
     if (!header?.startsWith("Bearer ")) {
@@ -47,8 +53,8 @@ export function authGuard(jwtSecret: string) {
 }
 
 /*
- Applies a token-bucket limit keyed by authenticated user id when
- available, falling back to source IP for anonymous traffic.
+Applies a token-bucket limit keyed by authenticated user id when
+available, falling back to source IP for anonymous traffic
 */
 export function rateLimit(limiter: RateLimiter) {
   return (req: GatewayRequest, res: Response, next: NextFunction) => {

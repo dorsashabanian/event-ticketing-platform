@@ -2,33 +2,44 @@ import request from "supertest";
 import { buildApp } from "../src/index";
 
 const app = buildApp();
+const ADMIN = { "x-user-role": "ADMIN" };
 
 async function seed() {
-  await request(app).post("/events").send({
+  const venue = await request(app)
+    .post("/venues")
+    .set(ADMIN)
+    .send({
+      name: "Azadi Hall",
+      address: "Azadi Sq.",
+      city: "Tehran",
+      sectors: [{ name: "GENERAL", rows: 2, seatsPerRow: 3 }], // capacity 6
+    });
+
+  await request(app).post("/events").set(ADMIN).send({
     title: "Persian Rock Night",
     category: "music",
     city: "Tehran",
-    venueId: "v1",
+    venueId: venue.body.id,
     startsAt: Date.parse("2026-08-01"),
     minPrice: 200000,
     availableSeats: 5,
     status: "PUBLISHED",
   });
-  await request(app).post("/events").send({
+  await request(app).post("/events").set(ADMIN).send({
     title: "Standup Comedy Gala",
     category: "comedy",
     city: "Tehran",
-    venueId: "v2",
+    venueId: venue.body.id,
     startsAt: Date.parse("2026-09-01"),
     minPrice: 150000,
     availableSeats: 0,
     status: "PUBLISHED",
   });
-  await request(app).post("/events").send({
+  await request(app).post("/events").set(ADMIN).send({
     title: "Draft Event (unpublished)",
     category: "music",
     city: "Tehran",
-    venueId: "v3",
+    venueId: venue.body.id,
     startsAt: Date.parse("2026-10-01"),
     minPrice: 100000,
     availableSeats: 10,
@@ -65,5 +76,13 @@ describe("Catalog Service", () => {
   it("returns 404 for missing event", async () => {
     const res = await request(app).get("/events/does-not-exist");
     expect(res.status).toBe(404);
+  });
+
+  it("rejects event creation without an ADMIN/ORGANIZER role header", async () => {
+    const res = await request(app).post("/events").send({
+      title: "Sneaky Event", category: "music", city: "Tehran",
+      venueId: "whatever", startsAt: Date.now(), minPrice: 1000, availableSeats: 1, status: "PUBLISHED",
+    });
+    expect(res.status).toBe(403);
   });
 });

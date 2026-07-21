@@ -8,14 +8,7 @@ interface Bucket {
   lastRefillMs: number;
 }
 
-/*
- Per-key token-bucket rate limiter — protects backend services from being
- overwhelmed during flash-sale traffic spikes (Risk R2), independent of
- (and layered in front of) the Virtual Waiting Room's admission control.
- The Waiting Room paces (how many users are actively checking out); this
- limiter caps how many requests per second any single key (IP or userId)
- may issue, which also protects unauthenticated endpoints like search.
- */
+
 export class RateLimiter {
   private buckets = new Map<string, Bucket>();
 

@@ -1,9 +1,12 @@
 import express from "express";
+import { createServer } from "http";
 import Redis from "ioredis";
 import { RedisLockService } from "./lock/RedisLockService";
 import { InMemoryReservationRepository } from "./repositories/InMemoryReservationRepository";
 import { ReservationService } from "./services/ReservationService";
 import { reservationRoutes } from "./routes/reservationRoutes";
+import { StatusBroadcaster } from "./realtime/StatusBroadcaster";
+import { attachStatusWebSocketServer } from "./realtime/wsServer";
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3001;
 const REDIS_URL = process.env.REDIS_URL ?? "redis://localhost:6379";
@@ -14,7 +17,8 @@ async function main() {
 
   const lockService = new RedisLockService(redis);
   const repository = new InMemoryReservationRepository(); // swap for a Postgres repo in production
-  const reservationService = new ReservationService(lockService, repository);
+  const broadcaster = new StatusBroadcaster();
+  const reservationService = new ReservationService(lockService, repository, undefined, broadcaster);
 
   const app = express();
   app.use(express.json());
@@ -27,8 +31,13 @@ async function main() {
     });
   }, SWEEP_INTERVAL_MS);
 
-  app.listen(PORT, () => {
-    console.log(`Reservation Engine listening on :${PORT}`);
+  // http.Server wraps the Express app so the WebSocket upgrade handshake
+  // (real-time status updates, ws://.../ws/reservations) can share the same port.
+  const httpServer = createServer(app);
+  attachStatusWebSocketServer(httpServer, broadcaster);
+
+  httpServer.listen(PORT, () => {
+    console.log(`Reservation Engine listening on :${PORT} (HTTP + WebSocket)`);
   });
 }
 

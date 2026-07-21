@@ -1,21 +1,9 @@
 import type Redis from "ioredis";
 import { SeatUnavailableError } from "../domain/types";
 
-/*
- Concurrency-safe seat locking built on Redis.
 
- Design notes (see Risk Analysis R1 - double booking):
-  - Acquiring a lock uses `SET key value NX PX ttl`, which is atomic in Redis:
-    only the FIRST caller among concurrent requests for the same seat succeeds.
-  - Each lock is tagged with a random `fencingToken` owned by the caller, so a
-     release/extend can never accidentally clear someone else's lock. 
-     Release is done via a Lua script so the
-     check-then-delete is also atomic.
-  - TTL guarantees that if a user abandons checkout or the process crashes,
-     the seat is automatically returned to the pool without any manual cleanup.
+//Concurrency-safe seat locking built on Redis.
  
- */
-
 const RELEASE_SCRIPT = `
 if redis.call("GET", KEYS[1]) == ARGV[1] then
   return redis.call("DEL", KEYS[1])
@@ -60,7 +48,7 @@ export class RedisLockService {
     try {
       for (const seatId of seatIds) {
         const key = this.key(eventId, seatId);
-        // NX = only set if not exists, PX = TTL in milliseconds. Atomic.
+        // NX = only set if not exists, PX = TTL in milliseconds. Atomic
         const result = await this.redis.set(key, fencingToken, "PX", ttlMs, "NX");
         if (result !== "OK") {
           throw new SeatUnavailableError(seatId);
@@ -69,7 +57,7 @@ export class RedisLockService {
       }
       return acquired;
     } catch (err) {
-      // Compensate: release everything we managed to lock in this batch.
+      // Compensate: release everything we managed to lock in this batch
       await Promise.all(
         acquired.map((lock) => this.releaseSeat(eventId, lock.seatId, fencingToken))
       );

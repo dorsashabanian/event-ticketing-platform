@@ -2,6 +2,7 @@ import { v4 as uuid } from "uuid";
 import { RedisLockService } from "../lock/RedisLockService";
 import { InMemoryReservationRepository } from "../repositories/InMemoryReservationRepository";
 import { Reservation, ReservationNotFoundError } from "../domain/types";
+import { StatusBroadcaster } from "../realtime/StatusBroadcaster";
 
 const DEFAULT_TTL_MS = 10 * 60 * 1000; // 10 minutes, per Product Vision KPI
 
@@ -9,10 +10,20 @@ export class ReservationService {
   constructor(
     private lockService: RedisLockService,
     private repository: InMemoryReservationRepository,
-    private ttlMs: number = DEFAULT_TTL_MS
+    private ttlMs: number = DEFAULT_TTL_MS,
+    private broadcaster?: StatusBroadcaster
   ) {}
 
-  /**
+  private publish(reservation: Reservation): void {
+    this.broadcaster?.publish({
+      reservationId: reservation.id,
+      eventId: reservation.eventId,
+      status: reservation.status,
+      at: Date.now(),
+    });
+  }
+
+  /*
   Atomically locks every requested seat in Redis, then persists a PENDING
   reservation. If locking fails for any seat, nothing is persisted and the
   caller receives a SeatUnavailableError
@@ -34,6 +45,7 @@ export class ReservationService {
       expiresAt: now + this.ttlMs,
     };
     await this.repository.save(reservation);
+    this.publish(reservation);
     return reservation;
   }
 
@@ -45,7 +57,9 @@ export class ReservationService {
   async confirmReservation(reservationId: string): Promise<Reservation> {
     const reservation = await this.repository.findById(reservationId);
     await this.lockService.releaseSeats(reservation.eventId, reservation.seatIds, reservationId);
-    return this.repository.update(reservationId, { status: "CONFIRMED" });
+    const updated = await this.repository.update(reservationId, { status: "CONFIRMED" });
+    this.publish(updated);
+    return updated;
   }
 
   /*
@@ -57,7 +71,9 @@ export class ReservationService {
   async cancelReservation(reservationId: string, reason: "CANCELLED" | "EXPIRED" = "CANCELLED"): Promise<Reservation> {
     const reservation = await this.repository.findById(reservationId);
     await this.lockService.releaseSeats(reservation.eventId, reservation.seatIds, reservationId);
-    return this.repository.update(reservationId, { status: reason });
+    const updated = await this.repository.update(reservationId, { status: reason });
+    this.publish(updated);
+    return updated;
   }
 
   async getReservation(reservationId: string): Promise<Reservation> {

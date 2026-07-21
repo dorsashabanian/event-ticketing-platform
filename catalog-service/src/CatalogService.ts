@@ -1,17 +1,40 @@
 import { v4 as uuid } from "uuid";
-import { EventRecord, EventSearchQuery } from "./types";
+import { EventRecord, EventSearchQuery, InvalidEventPricingError } from "./types";
+import { VenueService } from "./VenueService";
 
-/*
-In-memory index — production would back this with a search-optimized store
-fed asynchronously by SeatBooked/EventPublished
-events from the Reservation Engine and Admin flows.
-*/
+
 export class CatalogService {
   private events = new Map<string, EventRecord>();
 
+  constructor(private venueService: VenueService) {}
+
+  /**
+  Admin Event Creation flow: validates that the venue
+  exists, that any custom per-sector pricing only references real sectors,
+  and defaults availableSeats to the venue's full capacity when the admin
+  doesn't override it.
+  */
   async upsertEvent(event: Omit<EventRecord, "id"> & { id?: string }): Promise<EventRecord> {
+    const venue = await this.venueService.getVenue(event.venueId); // throws VenueNotFoundError if missing
+
+    if (event.pricingBySector) {
+      const validSectors = await this.venueService.sectorNames(event.venueId);
+      for (const sectorName of Object.keys(event.pricingBySector)) {
+        if (!validSectors.has(sectorName)) {
+          throw new InvalidEventPricingError(
+            `sector "${sectorName}" does not exist on venue ${event.venueId}`
+          );
+        }
+      }
+    }
+
     const id = event.id ?? uuid();
-    const record: EventRecord = { ...event, id };
+    const capacity = venue.sectors.reduce((sum, s) => sum + s.rows * s.seatsPerRow, 0);
+    const record: EventRecord = {
+      ...event,
+      id,
+      availableSeats: event.availableSeats ?? capacity,
+    };
     this.events.set(id, record);
     return record;
   }
@@ -25,6 +48,13 @@ export class CatalogService {
     const event = this.events.get(eventId);
     if (!event) return;
     event.availableSeats = Math.max(0, event.availableSeats - by);
+  }
+
+  // Resolves the price a buyer pays for a given sector, falling back to the event's minPrice
+  async priceForSector(eventId: string, sectorName: string): Promise<number | undefined> {
+    const event = this.events.get(eventId);
+    if (!event) return undefined;
+    return event.pricingBySector?.[sectorName] ?? event.minPrice;
   }
 
   async search(query: EventSearchQuery): Promise<{ results: EventRecord[]; total: number }> {
