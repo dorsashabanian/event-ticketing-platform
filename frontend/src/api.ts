@@ -1,4 +1,4 @@
-import type { EventRecord, Reservation, Ticket, User } from "./types";
+import type { DeadLetter, EventRecord, QueueStats, Reservation, Sector, Ticket, User, Venue } from "./types";
 
 const API_ROOT = "/api";
 
@@ -50,6 +50,25 @@ export const eventApi = {
   get: (id: string) => api<EventRecord>(`/catalog/events/${id}`),
   create: (event: Omit<EventRecord, "id">) =>
     api<EventRecord>("/catalog/events", { method: "POST", body: JSON.stringify(event) }),
+};
+
+export const adminApi = {
+  venues: () => api<Venue[]>("/catalog/venues"),
+  createVenue: (venue: { name: string; address: string; city: string; sectors: Sector[] }) =>
+    api<Venue>("/catalog/venues", { method: "POST", body: JSON.stringify(venue) }),
+  updateSectors: (venueId: string, sectors: Sector[]) =>
+    api<Venue>(`/catalog/venues/${venueId}/sectors`, { method: "PUT", body: JSON.stringify({ sectors }) }),
+  queueStats: (eventId: string) => api<QueueStats>(`/waiting-room/events/${eventId}/waiting-room/stats`),
+  validateTicket: (ticketId: string, qrHash: string) =>
+    api<{ valid: boolean; reason?: string }>(`/tickets/${ticketId}/validate`, { method: "POST", body: JSON.stringify({ qrHash }) }),
+  redeemTicket: (ticketId: string, qrHash: string) =>
+    api<{ redeemed: boolean; redeemedAt: number }>(`/tickets/${ticketId}/redeem`, { method: "POST", body: JSON.stringify({ qrHash }) }),
+  deadLetters: () => api<DeadLetter[]>("/notifications/dead-letters"),
+  sendNotification: (userId: string, event: "BOOKING_SUCCESS" | "BOOKING_FAILED", payload: unknown) =>
+    api<{ id: string; delivered: boolean; attempts: number; channel: string }>("/notifications/notify", {
+      method: "POST",
+      body: JSON.stringify({ userId, event, payload }),
+    }),
 };
 
 export const waitingRoomApi = {

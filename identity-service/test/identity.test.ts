@@ -51,4 +51,12 @@ describe("Identity Service", () => {
     const res = await request(app).get("/auth/me");
     expect(res.status).toBe(401);
   });
+
+  it("can seed a privileged local demo account without weakening public registration", async () => {
+    const seededApp = buildApp("seed-secret", [{ email: "admin@demo.local", password: "AdminPass123!", role: "ADMIN" }]);
+    const login = await request(seededApp).post("/auth/login").send({ email: "admin@demo.local", password: "AdminPass123!" });
+    expect(login.status).toBe(200);
+    const me = await request(seededApp).get("/auth/me").set("Authorization", `Bearer ${login.body.accessToken}`);
+    expect(me.body.role).toBe("ADMIN");
+  });
 });

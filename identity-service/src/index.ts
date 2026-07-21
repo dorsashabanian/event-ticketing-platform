@@ -2,11 +2,17 @@ import express from "express";
 import { AuthService } from "./AuthService";
 import { authenticate, requireRole, AuthenticatedRequest } from "./middleware";
 import { EmailAlreadyRegisteredError, InvalidCredentialsError } from "./types";
+import { Role } from "./types";
 
-export function buildApp(jwtSecret: string) {
+export function buildApp(jwtSecret: string, seedUsers: { email: string; password: string; role: Role }[] = []) {
   const authService = new AuthService(jwtSecret);
+  const seedsReady = Promise.all(seedUsers.map(async (seed) => {
+    try { await authService.register(seed.email, seed.password, seed.role); }
+    catch (error) { if (!(error instanceof EmailAlreadyRegisteredError)) throw error; }
+  }));
   const app = express();
   app.use(express.json());
+  app.use(async (_req, _res, next) => { try { await seedsReady; next(); } catch (error) { next(error); } });
 
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
@@ -61,7 +67,10 @@ export function buildApp(jwtSecret: string) {
 if (require.main === module) {
   const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
   const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret-change-me";
-  buildApp(JWT_SECRET).listen(PORT, () => {
+  const seedUsers: { email: string; password: string; role: Role }[] = [];
+  if (process.env.DEMO_ADMIN_EMAIL && process.env.DEMO_ADMIN_PASSWORD) seedUsers.push({ email: process.env.DEMO_ADMIN_EMAIL, password: process.env.DEMO_ADMIN_PASSWORD, role: "ADMIN" });
+  if (process.env.DEMO_ORGANIZER_EMAIL && process.env.DEMO_ORGANIZER_PASSWORD) seedUsers.push({ email: process.env.DEMO_ORGANIZER_EMAIL, password: process.env.DEMO_ORGANIZER_PASSWORD, role: "ORGANIZER" });
+  buildApp(JWT_SECRET, seedUsers).listen(PORT, () => {
     console.log(`Identity Service listening on :${PORT}`);
   });
 }

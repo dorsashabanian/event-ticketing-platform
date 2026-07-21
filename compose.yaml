@@ -57,6 +57,10 @@ services:
       NODE_ENV: production
       PORT: 3000
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@stagepass.local}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-AdminPass123!}
+      DEMO_ORGANIZER_EMAIL: ${DEMO_ORGANIZER_EMAIL:-organizer@stagepass.local}
+      DEMO_ORGANIZER_PASSWORD: ${DEMO_ORGANIZER_PASSWORD:-OrganizerPass123!}
     ports:
       - "${IDENTITY_PORT:-3000}:3000"
 

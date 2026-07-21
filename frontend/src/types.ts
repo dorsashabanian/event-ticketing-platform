@@ -16,6 +16,38 @@ export interface EventRecord {
   minPrice: number;
   availableSeats: number;
   status: "DRAFT" | "PUBLISHED";
+  pricingBySector?: Record<string, number>;
+}
+
+export interface Sector {
+  name: string;
+  rows: number;
+  seatsPerRow: number;
+}
+
+export interface Venue {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  sectors: Sector[];
+  createdAt: number;
+}
+
+export interface QueueStats {
+  waiting: number;
+  admitted: number;
+  capacity: number;
+}
+
+export interface DeadLetter {
+  id: string;
+  userId: string;
+  event: "BOOKING_SUCCESS" | "BOOKING_FAILED";
+  payload: unknown;
+  attempts: number;
+  lastError: string;
+  failedAt: number;
 }
 
 export interface Reservation {
