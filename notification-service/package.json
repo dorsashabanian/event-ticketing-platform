@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "dev": "ts-node src/index.ts",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "express": "^4.19.2",
